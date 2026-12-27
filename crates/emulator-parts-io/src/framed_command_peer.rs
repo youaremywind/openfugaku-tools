@@ -4,8 +4,9 @@
 //! pair both sides send a frame; in the second, each side acknowledges the
 //! frame it received in the first. A frame keeps a 5-bit check in bits 1..5:
 //! the sum of bits 27..31, 22..26, 17..21, 12..16, 7..11 and bit 6, modulo 32.
-//! An acknowledgment sets bit 27, carries a 3-bit sequence number in bits
-//! 24..26 and the acknowledged frame's bits 6..14 plus 0x200 in bits 6..15.
+//! An acknowledgment has the tag 1 in bits 27..31, a 3-bit sequence number
+//! in bits 24..26 and the acknowledged frame's bits 6..14 plus 0x200 in bits
+//! 6..15.
 //!
 //! This peer's own frame repeats the last nonempty frame it received (a
 //! command), starting from a declared initial frame, and it acknowledges every
@@ -38,13 +39,20 @@ pub fn check(word: u32) -> u32 {
 fn checked(word: u32) -> bool {
     word >> 1 & 31 == check(word)
 }
+// This is the five-bit tag used by the SPI2 peer. Other tags can also set bit 27.
+fn has_ack_tag(word: u32) -> bool {
+    word >> 27 == 1
+}
+fn is_frame(word: u32) -> bool {
+    !has_ack_tag(word) && checked(word) && !RESYNC.contains(&word)
+}
 /// The acknowledgment of `frame` with sequence number `sequence`.
 pub fn acknowledgment(frame: u32, sequence: u8) -> u32 {
     let word = 1 << 27 | u32::from(sequence & 7) << 24 | ((frame >> 6 & 0x1ff) + 0x200) << 6;
     word | check(word) << 1
 }
 fn is_acknowledgment(word: u32) -> bool {
-    word >> 16 & !0x7e0 == 0x800 && checked(word)
+    has_ack_tag(word) && word >> 16 & 0x1f == 0 && checked(word)
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,10 +79,7 @@ pub struct Peer {
 }
 impl Peer {
     pub fn new(initial_frame: u32) -> Result<Self, String> {
-        if !checked(initial_frame)
-            || initial_frame & 1 << 27 != 0
-            || RESYNC.contains(&initial_frame)
-        {
+        if !is_frame(initial_frame) {
             return Err(format!(
                 "framed command peer initial frame {initial_frame:#010x} is not a valid frame"
             ));
@@ -92,9 +97,7 @@ impl Peer {
         if state.shifted > 3
             || state.sequence > 7
             || state.received >> (8 * u32::from(state.shifted)) != 0
-            || !checked(state.own)
-            || state.own & 1 << 27 != 0
-            || RESYNC.contains(&state.own)
+            || !is_frame(state.own)
             || match state.half {
                 Half::Frame => state.sending != state.own,
                 Half::Acknowledgment => {
@@ -122,7 +125,7 @@ impl Peer {
             ));
         }
         match self.state.half {
-            Half::Frame if word & 1 << 27 != 0 || !checked(word) => Some(format!(
+            Half::Frame if !is_frame(word) => Some(format!(
                 "framed command link word {word:#010x} is not a frame"
             )),
             Half::Acknowledgment if !is_acknowledgment(word) => Some(format!(
@@ -229,6 +232,35 @@ mod tests {
     }
 
     #[test]
+    fn a_command_can_share_bit_27_with_an_acknowledgment() {
+        // Observed on SPI2 at full press in an X-H2S 7.30 AF-S run.
+        let command = 0x2e83_2a4e;
+        assert!(checked(command));
+        assert!(!is_acknowledgment(command));
+        let mut part = Peer::new(IDLE).unwrap();
+        assert_eq!(word(&mut part, command).unwrap(), IDLE);
+        let mut restored = Peer::new(IDLE).unwrap();
+        restored
+            .restore_checkpoint(&part.checkpoint().unwrap())
+            .unwrap();
+        assert_eq!(
+            word(&mut restored, acknowledgment(IDLE, 1)).unwrap(),
+            acknowledgment(command, 0)
+        );
+        assert_eq!(word(&mut restored, 0).unwrap(), command);
+        assert_eq!(word(&mut Peer::new(command).unwrap(), 0).unwrap(), command);
+    }
+
+    #[test]
+    fn a_reserved_ack_field_cannot_turn_an_ack_into_a_command() {
+        let reserved = (1 << 27) | (1 << 16);
+        let word = reserved | check(reserved) << 1;
+        assert!(checked(word));
+        assert!(!is_acknowledgment(word));
+        assert!(!is_frame(word));
+    }
+
+    #[test]
     fn empty_frames_are_answered_by_the_initial_frame_then_acknowledged() {
         let mut part = Peer::new(IDLE).unwrap();
         let ours = acknowledgment(IDLE, 0);
@@ -273,6 +305,10 @@ mod tests {
 
     #[test]
     fn resynchronization_bad_checks_and_out_of_place_words_refuse() {
+        let ack = acknowledgment(IDLE, 2);
+        assert!(Peer::new(ack).is_err());
+        let mut part = Peer::new(IDLE).unwrap();
+        assert!(word(&mut part, ack).unwrap_err().contains("not a frame"));
         let mut part = Peer::new(IDLE).unwrap();
         let error = word(&mut part, 0xc33c_5aa5).unwrap_err();
         assert!(error.contains("resynchronization"), "{error}");

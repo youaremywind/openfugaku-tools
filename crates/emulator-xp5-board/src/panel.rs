@@ -823,6 +823,10 @@ mod tests {
     }
 
     fn xh2s(adc3: u16) -> Panel {
+        xh2s_panel(adc3, None)
+    }
+
+    fn xh2s_panel(adc3: u16, lens: Option<&str>) -> Panel {
         let mut resolved = ResolvedConfiguration::bundled("xh2s-730").unwrap();
         // The mode-dial level is a run input: pose the run at `adc3`, as a Movie start does.
         let Some(fujimod_catalog_configuration::RunInputs::Xp5(inputs)) = resolved.inputs.as_mut()
@@ -839,7 +843,8 @@ mod tests {
             }
         }
         let options = crate::ladder_controls::ladders(&resolved).unwrap().unwrap();
-        let names = crate::ladder_controls::panel_names(&resolved).unwrap();
+        let mut names = crate::ladder_controls::panel_names(&resolved).unwrap();
+        names.lens_aperture_ring.as_mut().unwrap().node = lens.map(str::to_owned);
         let mut adc = [4095; 15];
         adc[3] = adc3;
         let nodes = Nodes {
@@ -868,6 +873,29 @@ mod tests {
             node: "adc".into(),
             channel,
             value,
+        }
+    }
+
+    #[test]
+    fn xh2s_body_panel_binds_each_session_input_once() {
+        let ids = body_panel_ids(include_str!(
+            "../../../packages/emulator-ui/src/panels/xh2s.json"
+        ));
+        for lens in [Some("lens"), None] {
+            let mut bound: Vec<_> = ids
+                .iter()
+                .map(String::as_str)
+                .filter(|&id| lens.is_some() || id != "aperture_ring")
+                .collect();
+            bound.sort_unstable();
+            let mut offered: Vec<_> = xh2s_panel(3774, lens)
+                .confirmation
+                .catalog
+                .into_iter()
+                .map(|input| input.id)
+                .collect();
+            offered.sort_unstable();
+            assert_eq!(bound, offered);
         }
     }
 
@@ -1342,10 +1370,23 @@ mod tests {
             .iter()
             .map(|input| input.id.as_str())
             .collect();
-        let layout: serde_json::Value = serde_json::from_str(include_str!(
+        let ids = body_panel_ids(include_str!(
             "../../../packages/emulator-ui/src/panels/xs20.json"
-        ))
-        .unwrap();
+        ));
+        assert_eq!(ids.len(), 25);
+        // The panel draws these disabled. The aperture ring is offered only once a session
+        // mounts a lens; the Bluetooth key has no located wiring.
+        let unwired = std::collections::BTreeSet::from(["aperture_ring", "bluetooth_button"]);
+        let missing: std::collections::BTreeSet<_> = ids
+            .iter()
+            .map(String::as_str)
+            .filter(|id| !offered.contains(id))
+            .collect();
+        assert_eq!(missing, unwired);
+    }
+
+    fn body_panel_ids(json: &str) -> Vec<String> {
+        let layout: serde_json::Value = serde_json::from_str(json).unwrap();
         fn bound(node: &serde_json::Value, ids: &mut Vec<String>) {
             if node["kind"] == "control"
                 && let Some(id) = node["id"].as_str()
@@ -1367,16 +1408,7 @@ mod tests {
         for node in layout["layout"].as_array().unwrap() {
             bound(node, &mut ids);
         }
-        assert_eq!(ids.len(), 25);
-        // The panel draws these disabled. The aperture ring is offered only once a session
-        // mounts a lens; the Bluetooth key has no located wiring.
-        let unwired = std::collections::BTreeSet::from(["aperture_ring", "bluetooth_button"]);
-        let missing: std::collections::BTreeSet<_> = ids
-            .iter()
-            .map(String::as_str)
-            .filter(|id| !offered.contains(id))
-            .collect();
-        assert_eq!(missing, unwired);
+        ids
     }
 
     #[test]

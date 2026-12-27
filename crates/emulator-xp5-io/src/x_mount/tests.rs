@@ -122,7 +122,30 @@ fn no_lens_leaves_the_pads_alone() {
     assert!(level(&pins, 0, 11) && level(&pins, 10, 1) && level(&pins, 14, 1));
     assert!(host.irqs.is_empty());
     assert!(device.lens().is_none());
+    assert!(manual_stops(&device).is_empty());
     assert!(build_lens(&options(), "zoom9000", 1_000_000_000).is_err());
+}
+
+fn manual_stops(device: &Connector) -> Vec<u16> {
+    device
+        .lens_aperture_ring()
+        .unwrap()
+        .aperture_ring_stops()
+        .expect("the mount restricts the panel's aperture choices")
+}
+
+#[test]
+fn the_panel_can_select_every_stop_the_mount_offers() {
+    let mut device = connector(Pins::shared(), "xf18-55");
+    let stops = manual_stops(&device);
+    assert_eq!(stops.first(), Some(&28));
+    assert_eq!(stops.last(), Some(&220));
+    let ring = device.lens_aperture_ring_mut().unwrap();
+    for stop in stops {
+        ring.set_aperture_ring(stop).unwrap();
+    }
+    ring.set_aperture_ring(0).unwrap();
+    assert_eq!(ring.aperture_ring().unwrap(), 0);
 }
 
 #[test]
@@ -305,6 +328,12 @@ fn a_lens_is_removed_and_another_fitted_while_the_body_runs() {
     assert!(device.attach_lens(&serde_json::Value::Null).is_err());
 
     device.detach_lens().unwrap();
+    assert!(manual_stops(&device).is_empty());
+    // A queued change from before removal must not turn the disconnected lens's ring.
+    let ring = device.lens_aperture_ring_mut().unwrap();
+    ring.set_aperture_ring(56).unwrap();
+    assert_eq!(ring.aperture_ring().unwrap(), 0);
+    assert_eq!(device.lens().unwrap().aperture_ring(), 0);
     assert_eq!(device.next_deadline(2000), Some(2000));
     advance(&mut device, &mut host, 2000);
     assert!(level(&pins, 0, 11), "an empty mount reads detect high");
@@ -332,8 +361,5 @@ fn a_lens_is_removed_and_another_fitted_while_the_body_runs() {
         "the supplies power the fitted lens"
     );
     assert_eq!(device.lens().unwrap().name(), "XF50mmF1.0 R WR");
-    assert_eq!(
-        device.lens().unwrap().aperture_ring_stops().first(),
-        Some(&10)
-    );
+    assert_eq!(manual_stops(&device).first(), Some(&10));
 }

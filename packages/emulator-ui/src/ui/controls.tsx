@@ -2,7 +2,13 @@ import { For, Show, Switch, Match, createSignal, createEffect, onSettled, untrac
 import type { Engine } from '../engine/api';
 import type { ControlInput } from 'fujimod/emulator';
 import type { LCDViewer } from '../viewer/lcd';
-import type { ControlNode, DevicePanel, NodePath, PowerCombo } from './layout';
+import {
+  hasPadDiagonals,
+  type ControlNode,
+  type DevicePanel,
+  type NodePath,
+  type PowerCombo,
+} from './layout';
 import type { LayoutEditor } from './layout-editor';
 import type { PhysicalControls } from 'fujimod';
 import type { JSX } from '@solidjs/web';
@@ -252,7 +258,7 @@ export class ControlSession {
     this.glowing = glow;
     this.changed();
   }
-  beginDialDrag(id: string, dial: HTMLElement, event: PointerEvent) {
+  beginDialDrag(id: string, dial: HTMLElement, event: PointerEvent, ticks: boolean) {
     if (event.button !== 0 || !this.ready || !this.powered || !this.inputs.get(id)?.supported)
       return;
     if (this.stopRotation) return;
@@ -260,7 +266,6 @@ export class ControlSession {
     event.preventDefault();
     dial.setPointerCapture(event.pointerId);
     const values = dial.querySelector<HTMLElement>('.vals')!;
-    const ticks = dial.classList.contains('ticks');
     const initialTicks = parseFloat(values.style.backgroundPositionX) || 0;
     const centers = Array.from(values.children, (value) => {
       const label = value as HTMLElement;
@@ -491,22 +496,22 @@ function Shutter(props: { session: ControlSession; id: string }) {
   const [stage, setStage] = createSignal<ShutterStage>();
   // Each segment is held by pointers or the keyboard; FULL wins while both are held.
   const holders = { half: new Set<number | string>(), full: new Set<number | string>() };
-  const update = () => {
-    const next = holders.full.size ? 'full' : holders.half.size ? 'half' : undefined;
-    props.session.shutterStage(props.id, stage(), next);
-    setStage(next);
-  };
+  // A release can precede the next render. Read both contacts directly for each transition.
+  const contact = () => (holders.full.size ? 'full' : holders.half.size ? 'half' : undefined);
   const hold = (button: ShutterStage, holder: number | string, down: boolean) => {
+    const previous = contact();
     if (down) {
       if (!props.session.ready || !props.session.powered) return;
       holders[button].add(holder);
     } else if (!holders[button].delete(holder)) return;
-    update();
+    const next = contact();
+    props.session.shutterStage(props.id, previous, next);
+    setStage(next);
   };
   const stop = (release = false) => {
+    if (release) props.session.shutterStage(props.id, contact(), undefined);
     holders.half.clear();
     holders.full.clear();
-    if (release) props.session.shutterStage(props.id, stage(), undefined);
     setStage(undefined);
   };
   onSettled(() => {
@@ -606,7 +611,8 @@ function Dial(props: { session: ControlSession; id: string; node: ControlNode })
   }, update);
   onSettled(() => {
     props.session.renders.set(props.id, update);
-    const down = (event: PointerEvent) => props.session.beginDialDrag(props.id, dial, event);
+    const down = (event: PointerEvent) =>
+      props.session.beginDialDrag(props.id, dial, event, props.node.variant === 'ticks');
     dial.addEventListener('pointerdown', down);
     const observer = new ResizeObserver(update);
     observer.observe(dial);
@@ -751,6 +757,7 @@ function Node(props: {
                   ),
                 }}
                 size="panel"
+                eightWay={hasPadDiagonals(props.node)}
                 renderKey={renderKey}
               />
             );

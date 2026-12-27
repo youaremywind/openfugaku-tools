@@ -451,13 +451,20 @@ impl fujimod_emulator_devices::capability::LensApertureRing for Connector {
     fn aperture_ring(&self) -> Result<u16, String> {
         // An empty mount has no ring to read; the catalog's default position
         // remains selectable without a lens installed.
-        Ok(self.lens.as_ref().map_or(0, Port::aperture_ring))
+        Ok(self.mounted().map_or(0, Port::aperture_ring))
     }
     fn set_aperture_ring(&mut self, f_tenths: u16) -> Result<(), String> {
-        match &self.lens {
+        match self.mounted() {
             Some(lens) => lens.set_aperture_ring(f_tenths),
             None => Ok(()),
         }
+    }
+    fn aperture_ring_stops(&self) -> Option<Vec<u16>> {
+        // An empty mount has no manual stops. The session always retains A.
+        Some(
+            self.mounted()
+                .map_or_else(Vec::new, Port::aperture_ring_stops),
+        )
     }
 }
 

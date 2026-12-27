@@ -31,6 +31,22 @@ export interface ControlNode {
   children?: ControlNode[];
   bindings?: Record<string, string>;
 }
+
+/** A stick can have separate contacts for diagonals. Never synthesize a pair of presses. */
+export const PAD_DIAGONALS = {
+  up_right: 'Up right',
+  down_right: 'Down right',
+  down_left: 'Down left',
+  up_left: 'Up left',
+};
+
+export function hasPadDiagonals(node: ControlNode): boolean {
+  return (
+    node.kind === 'dpad' &&
+    Object.keys(PAD_DIAGONALS).some((slot) => node.bindings?.[slot] !== undefined)
+  );
+}
+
 export interface PowerCombo {
   label: string;
   modes: BootMode[];
@@ -145,7 +161,7 @@ function boundInputIds(panel: DevicePanel): string[] {
     for (const node of nodes) {
       // Group ids (such as a dpad's visual id) are not runtime input ids.
       if (node.kind === 'control' && node.id) ids.add(node.id);
-      for (const id of Object.values(node.bindings ?? {})) ids.add(id);
+      for (const id of Object.values(node.bindings ?? {})) if (id) ids.add(id);
       visit(node.children ?? []);
     }
   };

@@ -1,5 +1,7 @@
 import type { PhysicalControls } from 'fujimod';
 import x70 from '../../../../catalog/bodies/x70/controls.json';
+import xh2s from '../../../../catalog/bodies/xh2s/controls.json';
+import { bodyPanel } from '../panels';
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { beforeAll, afterEach, expect, test, vi } from 'vite-plus/test';
@@ -284,6 +286,122 @@ test('the minus badge removes a control and Done leaves editing', () => {
   expect(host.querySelector('.layout-remove')).toBeNull();
 });
 
+test('the X-H2S command dials follow the drag and ignore a tap on their ticks', () => {
+  const ids = ['front_command_dial', 'rear_command_dial'];
+  const { host, engine } = mount(
+    ids.map((id) => ({ id, label: id, kind: 'rotary', relative: true, supported: true })),
+    bodyPanel('xh2s')!,
+  );
+  for (const id of ids) {
+    const dial = host.querySelector<HTMLElement>(`[role="slider"][data-id="${id}"]`)!;
+    dial.setPointerCapture = vi.fn();
+    dial.hasPointerCapture = () => false;
+    const drag = (x: number) => {
+      dial.dispatchEvent(new PointerEvent('pointerdown', { clientX: 50 }));
+      window.dispatchEvent(new PointerEvent('pointermove', { clientX: x }));
+      window.dispatchEvent(new PointerEvent('pointerup', { clientX: x }));
+    };
+    drag(50);
+    drag(82);
+    drag(34);
+    expect(engine.rotate.mock.calls).toEqual([
+      [id, 1],
+      [id, 1],
+      [id, -1],
+    ]);
+    engine.rotate.mockClear();
+  }
+  expect(engine.setPosition).not.toHaveBeenCalled();
+  expect(
+    host.querySelector('[data-id="aperture_ring"][role="slider"]')?.getAttribute('aria-disabled'),
+  ).toBe('true');
+  expect(host.querySelectorAll('[data-id="shutter_button"] button:disabled')).toHaveLength(2);
+  for (const id of ['iso_button', 'wb_button', 'secondary_monitor_backlight_button']) {
+    expect(host.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`)?.disabled).toBe(true);
+  }
+});
+
+test('the X-H2S shutter goes through half press and releases even on blur before render', async () => {
+  const id = 'shutter_button';
+  const { host, engine } = mount(
+    [{ id, label: 'Shutter', kind: 'shutter', supported: true }],
+    bodyPanel('xh2s')!,
+  );
+  const full = host.querySelector<HTMLButtonElement>(
+    `[data-id="${id}"] button[data-value="full"]`,
+  )!;
+  full.focus();
+  full.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  full.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true }));
+  full.blur();
+  flush();
+  expect(full.getAttribute('aria-pressed')).toBe('false');
+  await vi.waitFor(() => expect(engine.release).toHaveBeenCalledTimes(1));
+  expect(engine.press.mock.calls).toEqual([
+    [id, 'half'],
+    [id, 'full'],
+  ]);
+  expect(engine.release.mock.calls).toEqual([[id]]);
+  expect(engine.press.mock.invocationCallOrder[1]).toBeLessThan(
+    engine.release.mock.invocationCallOrder[0]!,
+  );
+});
+
+test('the X-H2S sends a single contact for each stick tilt, separate from the selector', async () => {
+  const stick = [
+    'focus_stick.up',
+    'focus_stick.up_right',
+    'focus_stick.right',
+    'focus_stick.down_right',
+    'focus_stick.down',
+    'focus_stick.down_left',
+    'focus_stick.left',
+    'focus_stick.up_left',
+    'focus_stick',
+  ];
+  const selector = [
+    'selector_up_button',
+    'selector_right_button',
+    'selector_down_button',
+    'selector_left_button',
+    'menu_ok_button',
+  ];
+  const keys = [...stick, ...selector];
+  const { host, engine, editor } = mount(
+    keys.map((id) => ({ id, label: id, kind: 'button', supported: true })),
+    bodyPanel('xh2s')!,
+    undefined,
+    xh2s as PhysicalControls,
+  );
+  const pads = host.querySelectorAll('.dpad');
+  expect(pads).toHaveLength(2);
+  for (const [pad, ids] of [
+    [pads[0]!, stick],
+    [pads[1]!, selector],
+  ] as const) {
+    expect(pad.querySelectorAll('button')).toHaveLength(ids.length);
+    for (const id of ids) pad.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`)!.click();
+  }
+  await vi.waitFor(() => expect(engine.release).toHaveBeenCalledTimes(keys.length));
+  expect(engine.press.mock.calls).toEqual(keys.map((id) => [id]));
+  expect(engine.release.mock.calls).toEqual(engine.press.mock.calls);
+  expect(pads[1]!.querySelector('.ok')?.textContent).toBe('MENU\nOK');
+
+  editor.begin();
+  flush();
+  host.querySelector<HTMLButtonElement>('button[data-id="focus_stick.down_left"]')!.click();
+  flush();
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="Down left"]')?.value).toBe(
+    'focus_stick.down_left',
+  );
+  change(host, 'Down left', 'focus_stick.up_right');
+  expect(editor.selectedNode()?.bindings?.down_left).toBe('focus_stick.up_right');
+  change(host, 'Down left', '');
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="Down left"]')?.value).toBe('');
+  expect(editor.importJson(editor.exportJson()!)).not.toContain('');
+  expect(engine.press).toHaveBeenCalledTimes(keys.length);
+});
+
 test('a D-pad sheet binds each direction to an input', () => {
   const { host, session, editor, engine } = mount(
     [
@@ -318,6 +436,7 @@ test('a D-pad sheet binds each direction to an input', () => {
   host.querySelector<HTMLElement>('.dpad .a.u')!.click();
   flush();
   expect(editor.selected()).toEqual([0]);
+  expect(host.querySelector('[aria-label="Down left"]')).toBeNull();
   change(host, 'Center', 'menu_ok');
   expect(session.data?.layout[0]?.bindings?.center).toBe('menu_ok');
   expect(engine.press).not.toHaveBeenCalled();

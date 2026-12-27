@@ -67,6 +67,14 @@ and short name. Mechanisms determine D-pad and command grouping; input support
 and positions determine what is interactive. Explicit device panels retain their
 node layout.
 
+A `dpad` binds `up`, `right`, `down`, `left` and `center`. A binding for
+`up_right`, `down_right`, `down_left` or `up_left` adds the four diagonal
+slots to the pad and its editor. Each tilt drives one input. On the X-H2S,
+pressing the focus stick drives `focus_stick`, while MENU/OK sits in the
+separate four-way selector. The aperture ring uses the session's choices.
+An empty XP5 mount offers only A. A session without a ring input keeps
+the control in place and disables it.
+
 The panel, power-on combinations, Recovery, and service-mode guide share the
 same drawing components. See [Control markings and mini controls](../../packages/emulator-ui/CONTROL_MARKINGS.md)
 for the catalog rules, mapping, shared faces, and checks.
@@ -113,6 +121,14 @@ for the catalog rules, mapping, shared faces, and checks.
   X70 (`menu_ok_button`).
 - The phone-sized browser check in `src/home/layout-editor.browser.ts` opens
   **Edit Controls…**, changes a control and exercises layout export and import.
+- With the X-H2S 7.30 runtime and local DAT mounted on the development server,
+  run the following from `apps/web` to check both pads in Chromium and WebKit.
+  The check opens the movie menu, uses both pads to select an item, returns
+  with DISP/BACK and taps a diagonal at phone width.
+
+  ```sh
+  FUJIMOD_WEB_URL=http://127.0.0.1:5173 FUJIMOD_DPAD_FIRMWARE=xh2s-730 node tests/dpad-keys.browser.ts
+  ```
 
 ## Refactor rules
 
