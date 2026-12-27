@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import type { HomeState } from './state';
 import { firmwareDownloads } from '../cameras/firmware-downloads';
+import { canShowPoseGuide } from '@fujimod/emulator-ui/session/state';
 import { EmulatorWorkspace } from '@fujimod/emulator-ui/EmulatorWorkspace';
 import { cardDownloadAllowed } from '../cameras/download-policy';
 import { CameraLauncher } from '../cameras/Launcher';
@@ -136,6 +137,7 @@ export function CameraSession(props: {
                     {(actions) => (
                       <ViewportControls
                         active={state.toolbarVisible}
+                        viewer={canShowPoseGuide(state) ? runtime()?.viewer : undefined}
                         title={state.firmware?.model ?? ''}
                         speed={state.speed}
                         webcamSupported={!!state.firmware?.emulate?.sceneInput}

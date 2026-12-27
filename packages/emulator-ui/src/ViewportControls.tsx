@@ -1,4 +1,6 @@
 import { Show, createSignal, onSettled } from 'solid-js';
+import { PosePicker } from './viewer/PoseGuide';
+import type { LCDViewer } from './viewer/lcd';
 import { Icon } from './ui/icons';
 import { SpeedGauge } from './ui/speed';
 import type { EmulatorFeedbackActions } from './Feedback';
@@ -7,6 +9,7 @@ import './viewport-controls.css';
 /** The short bar under the display: camera, firmware picker, speed, webcam and feedback. */
 export function ViewportControls(props: {
   active: boolean;
+  viewer?: LCDViewer;
   title: string;
   speed?: number;
   webcamSupported?: boolean;
@@ -190,6 +193,9 @@ export function ViewportControls(props: {
         </Show>
       </Show>
       <span class="viewport-bar-spacer" />
+      <Show when={props.active && props.viewer}>
+        {(viewer) => <PosePicker viewer={viewer()} />}
+      </Show>
       <Show when={props.active && props.webcamSupported}>
         <Show when={props.webcamError}>
           <span class="webcam-error" role="status">

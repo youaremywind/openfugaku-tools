@@ -1,9 +1,10 @@
 import type { CardEntry } from 'fujimod/emulator';
 import type { JSX } from '@solidjs/web';
-import { createSignal } from 'solid-js';
-import type { SessionState } from './session/state';
+import { Show, createSignal } from 'solid-js';
+import { canShowPoseGuide, type SessionState } from './session/state';
 import type { SessionController } from './session/controller';
 import type { DevicePanel } from './ui/layout';
+import { PoseOverlay } from './viewer/PoseGuide';
 import { PowerOff } from './viewer/PowerOff';
 import { ViewerOverlays } from './viewer/Overlays';
 import { LoadingAssets } from './LoadingAssets';
@@ -55,14 +56,19 @@ export function EmulatorWorkspace(props: {
           props.selectFile(event.dataTransfer?.files[0]);
         }}
       >
-        <canvas
-          ref={(element) => props.lcd(element)}
-          id="lcd-source"
-          class="flat"
-          aria-label="Camera LCD"
-          width="720"
-          height="480"
-        />
+        <div id="lcd-frame">
+          <canvas
+            ref={(element) => props.lcd(element)}
+            id="lcd-source"
+            class="flat"
+            aria-label="Camera LCD"
+            width="720"
+            height="480"
+          />
+          <Show when={canShowPoseGuide(props.state) && props.runtime?.viewer}>
+            {(viewer) => <PoseOverlay viewer={viewer()} />}
+          </Show>
+        </div>
         <ViewerOverlays viewer={props.runtime?.viewer} />
         <PowerOff
           visible={props.state.poweredOn === false && !props.state.loading && !props.state.fault}

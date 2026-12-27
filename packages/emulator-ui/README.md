@@ -21,6 +21,20 @@ layout editor and reports edits to the frontend through `onLayoutChange`.
 `src/home/site.css` adds its shell, catalog and page styles. Lucide icon
 attribution remains in [the web app's license](../../apps/web/third_party/lucide-LICENSE).
 
+## Portrait pose guides
+
+In the web or desktop emulator, open **Pose guides** (the walking figure under
+the LCD). Pick a scene and an outline, then choose **Done** to keep the
+outline while framing. **Mirror** flips the pose and the slider adjusts its
+opacity. **Recent** holds the last three choices. **Off** clears the outline.
+
+Holding either shutter stage hides the outline until release. Playback,
+MENU/OK and quick menu buttons clear it. The overlay passes touches through
+to the LCD and stays out of LCD captures and saved photographs. It runs in
+the viewer and does not install anything on a physical camera.
+
+## Development
+
 From the repository root:
 
 ```sh

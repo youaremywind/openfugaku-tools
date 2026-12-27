@@ -231,6 +231,7 @@ export function startSession(
     });
     panel.clear();
     viewer.clearTouch();
+    viewer.selectPose(undefined);
     setCardEngine(undefined);
     setState((s) => {
       s.connections = [];

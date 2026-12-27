@@ -1,4 +1,5 @@
 import { createStore } from 'solid-js';
+import type { Pose } from './poses';
 import { touchPoint } from './touch';
 import { badgeStyle } from '../feedback/input';
 import type { Engine, Frame } from '../engine/api';
@@ -23,11 +24,30 @@ export class LCDViewer {
     private lcd: HTMLCanvasElement,
   ) {
     const [ui, setUi] = createStore({
+      aspect: lcd.width / lcd.height,
+      pose: undefined as Pose | undefined,
+      mirrored: false,
+      opacity: 0.9,
       badge: undefined as { id: string; label: string } | undefined,
     });
     this.ui = ui;
     this.setUi = setUi;
     this.host.dataset.renderer = 'lcd';
+  }
+  selectPose(pose?: Pose) {
+    this.setUi((s) => {
+      s.pose = pose;
+    });
+  }
+  mirrorPose() {
+    this.setUi((s) => {
+      s.mirrored = !s.mirrored;
+    });
+  }
+  setPoseOpacity(opacity: number) {
+    this.setUi((s) => {
+      s.opacity = opacity;
+    });
   }
   powered(on: boolean) {
     if (!on) this.releaseTouch?.();
@@ -117,6 +137,14 @@ export class LCDViewer {
     return this.lcd.toDataURL('image/png');
   }
   pressFeedback(id: string, label: string) {
+    // Clear the guide on navigation, without inferring a mode from guest pixels.
+    if (
+      id === 'playback_button' ||
+      id === 'menu_ok_button' ||
+      id === 'quick_menu_button' ||
+      id === 'q_button'
+    )
+      this.selectPose();
     clearTimeout(this.feedbackTimer);
     this.setUi((s) => {
       s.badge = { id, label };
@@ -131,6 +159,9 @@ export class LCDViewer {
     if (this.lcd.width !== frame.width || this.lcd.height !== frame.height) {
       this.lcd.width = frame.width;
       this.lcd.height = frame.height;
+      this.setUi((s) => {
+        s.aspect = frame.width / frame.height;
+      });
       this.lcdImage = undefined;
     }
     const context = this.lcd.getContext('2d')!;

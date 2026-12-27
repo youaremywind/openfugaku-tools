@@ -112,7 +112,7 @@
   background: #1c1c1e;
   color: #fff;
 }
-.stage:not(.idle) #lcd-source.flat {
+.stage:not(.idle) #lcd-frame {
   height: calc(100% - 60px);
 }
 /* Loading centers in the display area above the bar. */
@@ -128,7 +128,7 @@
   .stage:not(.idle) .panel {
     border-top: 0;
   }
-  .stage:not(.idle) #lcd-source.flat {
+  .stage:not(.idle) #lcd-frame {
     height: auto;
   }
 }
@@ -159,12 +159,11 @@
   height: 100%;
   min-height: 0;
 }
-.stage:is(:fullscreen, .stage-fullscreen) #lcd-source.flat {
+.stage:is(:fullscreen, .stage-fullscreen) #lcd-frame {
   position: absolute;
   inset: 0 0 28px;
   width: 100%;
   height: calc(100% - 28px);
-  object-fit: contain;
 }
 .stage:is(:fullscreen, .stage-fullscreen) .viewport-bar {
   position: absolute;

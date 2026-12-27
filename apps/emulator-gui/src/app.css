@@ -46,15 +46,14 @@ p {
   min-height: 0;
   background: #000;
 }
-.window .stage:not(.idle, :fullscreen, .stage-fullscreen) #lcd-source.flat {
+.window .stage:not(.idle, :fullscreen, .stage-fullscreen) #lcd-frame {
   inset: 0 0 28px;
   width: 100%;
   height: calc(100% - 28px);
   background: #000;
-  object-fit: contain;
 }
 /* At actual size the display is as big as the camera's own screen, centred above the bar. */
-.window.actual-size .stage:not(.idle, :fullscreen, .stage-fullscreen) #lcd-source.flat {
+.window.actual-size .stage:not(.idle, :fullscreen, .stage-fullscreen) #lcd-frame {
   margin: auto;
   width: min(var(--screen-actual-width), 100%);
   height: min(var(--screen-actual-height), calc(100% - 28px));
@@ -448,7 +447,7 @@ select,
 }
 
 /* Other screens: a strip under the rear LCD, each tile in its screen's shape. */
-.stage:not(.idle):has(.screen-strip) #lcd-source.flat {
+.stage:not(.idle):has(.screen-strip) #lcd-frame {
   height: calc(100% - var(--strip));
 }
 .viewer {

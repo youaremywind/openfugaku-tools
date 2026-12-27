@@ -31,3 +31,7 @@ export function sessionState() {
 }
 export type SessionState = ReturnType<typeof sessionState>;
 export type SessionSetter = (write: (state: SessionState) => void) => void;
+
+export function canShowPoseGuide(state: SessionState) {
+  return !state.idle && !state.loading && !state.fault && state.poweredOn !== false;
+}

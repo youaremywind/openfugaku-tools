@@ -1,0 +1,130 @@
+.pose-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: white;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
+}
+.stage:has([data-part='shutter'] [aria-pressed='true']) .pose-overlay {
+  visibility: hidden;
+}
+.viewport-bar .pose-active {
+  color: #ffb340;
+}
+.pose-menu {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  width: min(100%, 400px);
+  margin-inline: auto;
+  padding: 5px;
+  background: rgb(17 17 19 / 94%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 10px 10px 0 0;
+  color: #e5e5ea;
+  box-shadow: 0 -3px 12px rgb(0 0 0 / 20%);
+  font-size: 11px;
+}
+.pose-menu > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.viewport-bar .pose-menu button {
+  min-width: 0;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  flex: 1;
+}
+.pose-menu button[aria-pressed='true'] {
+  color: #ffb340;
+  background: rgb(255 179 64 / 12%);
+}
+.viewport-bar .pose-options button {
+  height: auto;
+  padding: 4px 0;
+  flex-direction: column;
+  background: #272729;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.pose-options button[aria-pressed='true'] {
+  border-color: currentColor;
+}
+.pose-options svg {
+  height: clamp(30px, 6vh, 52px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pose-options {
+  margin: 4px 0;
+}
+.pose-actions input {
+  min-width: 0;
+  flex: 2;
+  accent-color: #ffb340;
+}
+.pose-actions button:last-child {
+  background: #efeff4;
+  color: #18181b;
+  font-weight: 600;
+}
+.viewport-bar .pose-actions button:last-child:hover {
+  background: white;
+  color: #18181b;
+}
+@media (max-width: 480px) {
+  .viewer .viewport-bar {
+    padding-left: 4px;
+  }
+  .viewport-bar > button,
+  .viewport-bar > div > button {
+    padding-inline: 6px;
+    min-width: 30px;
+  }
+  .viewport-bar #camera-speed,
+  .viewport-bar #camera-title,
+  .viewport-bar .firmware-picker {
+    margin-right: 4px;
+  }
+  .pose-menu {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .viewport-bar #camera-speed svg {
+    display: none;
+  }
+  .viewport-bar #camera-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* Keep the subject visible on phones by putting the picker below the LCD. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .stage:not(:fullscreen, .stage-fullscreen) .viewport-bar:has(.pose-menu) {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .stage:not(:fullscreen, .stage-fullscreen) .pose-picker {
+    display: contents;
+  }
+  .stage:not(:fullscreen, .stage-fullscreen) .pose-menu {
+    position: static;
+    order: 1;
+    flex-basis: 100%;
+    border-radius: 0;
+  }
+}
