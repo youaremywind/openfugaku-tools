@@ -1,6 +1,7 @@
-import { For, createSignal, createEffect, createMemo, untrack } from 'solid-js';
+import { For, Show, createSignal, createEffect, createMemo, untrack } from 'solid-js';
 import type { Engine } from '../engine/api';
 import type { CardEntry, CardState } from 'fujimod/emulator';
+import { InstantFilm } from '../instant-film/InstantFilm';
 import { zipBlob } from '../archive';
 import { FileList, type FileListItem } from './file-list';
 import { downloadBlob } from './download';
@@ -30,6 +31,7 @@ function listItems(entries: readonly CardEntry[]): FileListItem[] {
 /** All observations/downloads are bound to the engine and the card revision that supplied them. */
 export function CardBrowser(props: {
   engine?: Engine;
+  lcd?: HTMLCanvasElement;
   canDownload?: (entry: CardEntry) => boolean;
   present: (value: boolean) => Promise<void>;
   format: () => Promise<void>;
@@ -49,6 +51,12 @@ export function CardBrowser(props: {
     visit(entries());
     return result;
   });
+  const [filmOpen, setFilmOpen] = createSignal(false);
+  const filmCard = createMemo(() => {
+    const listing = tree(),
+      engine = props.engine;
+    return engine && listing ? { engine, revision: listing.revision, files: files() } : undefined;
+  });
   const [status, setStatus] = createSignal('');
   let generation = 0,
     observation = 0;
@@ -56,6 +64,7 @@ export function CardBrowser(props: {
     () => props.engine,
     (engine) => {
       const current = ++generation;
+      setFilmOpen(false);
       setState(undefined);
       setTree(undefined);
       setStatus('');
@@ -145,60 +154,72 @@ export function CardBrowser(props: {
     });
   }
   return (
-    <div class="sd" id="card-section" aria-label="SD card" hidden={!state()?.supported}>
-      <hr />
-      <div class="head" id="card-header">
-        <b>SD CARD</b>
-        <span id="card-capacity">
-          {state()
-            ? `FAT32 · ${Number((state()!.capacity_bytes / 1024 ** 3).toFixed(1))} GB`
-            : 'FAT32'}
-        </span>
-        <div class="seg" role="group" aria-label="SD card inserted">
-          <For each={[false, true]}>
-            {(present) => (
-              <button
-                data-card-present={String(present)}
-                class={{ on: (state()?.present ?? true) === present }}
-                aria-pressed={(state()?.present ?? true) === present ? 'true' : 'false'}
-                disabled={!state()?.supported || state()?.busy}
-                onClick={() => void perform(() => props.present(present))}
-              >
-                {present ? 'ON' : 'OFF'}
-              </button>
-            )}
-          </For>
+    <>
+      <For each={props.lcd && props.engine ? [props.engine] : []}>
+        {() => (
+          <details class="film-panel" onToggle={(event) => setFilmOpen(event.currentTarget.open)}>
+            <summary>INSTANT FILM</summary>
+            <Show when={filmOpen()}>
+              <InstantFilm live={props.lcd} card={filmCard()} />
+            </Show>
+          </details>
+        )}
+      </For>
+      <div class="sd" id="card-section" aria-label="SD card" hidden={!state()?.supported}>
+        <hr />
+        <div class="head" id="card-header">
+          <b>SD CARD</b>
+          <span id="card-capacity">
+            {state()
+              ? `FAT32 · ${Number((state()!.capacity_bytes / 1024 ** 3).toFixed(1))} GB`
+              : 'FAT32'}
+          </span>
+          <div class="seg" role="group" aria-label="SD card inserted">
+            <For each={[false, true]}>
+              {(present) => (
+                <button
+                  data-card-present={String(present)}
+                  class={{ on: (state()?.present ?? true) === present }}
+                  aria-pressed={(state()?.present ?? true) === present ? 'true' : 'false'}
+                  disabled={!state()?.supported || state()?.busy}
+                  onClick={() => void perform(() => props.present(present))}
+                >
+                  {present ? 'ON' : 'OFF'}
+                </button>
+              )}
+            </For>
+          </div>
         </div>
+        <FileList
+          id="card-files"
+          items={listItems(entries())}
+          download={(item) => {
+            const entry = files().find((file) => file.path === item.key);
+            return entry && download(entry);
+          }}
+        />
+        <div class="row" style={{ 'margin-top': '10px' }}>
+          <button
+            class="pill"
+            id="card-download"
+            disabled={!state()?.supported || !files().length}
+            onClick={() => void all()}
+          >
+            Download all
+          </button>
+          <button
+            class="pill"
+            id="card-format"
+            disabled={!state()?.supported}
+            onClick={() => void perform(props.format)}
+          >
+            Format
+          </button>
+        </div>
+        <span class="visually-hidden" id="card-status" role="status">
+          {status()}
+        </span>
       </div>
-      <FileList
-        id="card-files"
-        items={listItems(entries())}
-        download={(item) => {
-          const entry = files().find((file) => file.path === item.key);
-          return entry && download(entry);
-        }}
-      />
-      <div class="row" style={{ 'margin-top': '10px' }}>
-        <button
-          class="pill"
-          id="card-download"
-          disabled={!state()?.supported || !files().length}
-          onClick={() => void all()}
-        >
-          Download all
-        </button>
-        <button
-          class="pill"
-          id="card-format"
-          disabled={!state()?.supported}
-          onClick={() => void perform(props.format)}
-        >
-          Format
-        </button>
-      </div>
-      <span class="visually-hidden" id="card-status" role="status">
-        {status()}
-      </span>
-    </div>
+    </>
   );
 }
