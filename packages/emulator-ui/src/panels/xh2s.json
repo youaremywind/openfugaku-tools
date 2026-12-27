@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "body": "xh2s",
+  "detentSounds": {
+    "mode_dial": "firm",
+    "front_command_dial": "compact",
+    "rear_command_dial": "compact",
+    "aperture_ring": "soft"
+  },
+  "layout": [
+    {
+      "kind": "grid",
+      "className": "g2",
+      "children": [
+        {
+          "kind": "control",
+          "id": "mode_dial",
+          "variant": "dial",
+          "caption": "MODE",
+          "labels": { "F": "MOVIE" }
+        },
+        {
+          "kind": "control",
+          "id": "shutter_button",
+          "variant": "shutter",
+          "caption": "SHUTTER"
+        },
+        {
+          "kind": "control",
+          "id": "front_command_dial",
+          "variant": "ticks",
+          "caption": "FRONT DIAL"
+        },
+        {
+          "kind": "control",
+          "id": "rear_command_dial",
+          "variant": "ticks",
+          "caption": "REAR DIAL"
+        },
+        {
+          "kind": "control",
+          "id": "aperture_ring",
+          "variant": "dial",
+          "caption": "APERTURE"
+        },
+        {
+          "kind": "control",
+          "id": "eye_sensor",
+          "variant": "segment",
+          "caption": "EYE SENSOR",
+          "labels": { "away": "AWAY", "near": "NEAR" }
+        }
+      ]
+    },
+    { "kind": "space" },
+    {
+      "kind": "grid",
+      "className": "key-grid",
+      "children": [
+        { "kind": "control", "id": "wb_button", "variant": "key" },
+        { "kind": "control", "id": "iso_button", "variant": "key" },
+        { "kind": "control", "id": "movie_recording_button", "variant": "record" },
+        { "kind": "control", "id": "fn1_button", "variant": "key" }
+      ]
+    },
+    { "kind": "divider" },
+    {
+      "kind": "grid",
+      "className": "back",
+      "children": [
+        {
+          "kind": "column",
+          "className": "c1",
+          "children": [
+            {
+              "kind": "grid",
+              "className": "side-keys",
+              "children": [
+                { "kind": "control", "id": "drive_delete_button", "variant": "key" },
+                { "kind": "control", "id": "playback_button", "variant": "key" },
+                { "kind": "control", "id": "view_mode_button", "variant": "key" },
+                {
+                  "kind": "control",
+                  "id": "secondary_monitor_backlight_button",
+                  "variant": "key",
+                  "face": ["LIGHT"]
+                },
+                { "kind": "control", "id": "af_on_button", "variant": "key" },
+                { "kind": "control", "id": "ael_button", "variant": "key" },
+                { "kind": "control", "id": "quick_menu_button", "variant": "key" },
+                { "kind": "control", "id": "disp_back_button", "variant": "key" },
+                { "kind": "control", "id": "fn2_button", "variant": "key" },
+                { "kind": "control", "id": "fn3_button", "variant": "key" }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "column",
+          "className": "c2 clusters",
+          "children": [
+            {
+              "kind": "dpad",
+              "caption": "FOCUS",
+              "bindings": {
+                "up": "focus_stick.up",
+                "up_right": "focus_stick.up_right",
+                "right": "focus_stick.right",
+                "down_right": "focus_stick.down_right",
+                "down": "focus_stick.down",
+                "down_left": "focus_stick.down_left",
+                "left": "focus_stick.left",
+                "up_left": "focus_stick.up_left",
+                "center": "focus_stick"
+              }
+            },
+            {
+              "kind": "dpad",
+              "caption": "SELECTOR",
+              "bindings": {
+                "up": "selector_up_button",
+                "down": "selector_down_button",
+                "left": "selector_left_button",
+                "right": "selector_right_button",
+                "center": "menu_ok_button"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "combos": []
+}

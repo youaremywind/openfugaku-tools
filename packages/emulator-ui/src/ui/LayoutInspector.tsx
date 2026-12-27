@@ -5,7 +5,7 @@ import { compatibleVariants } from './default-layout';
 import { downloadBlob } from './download';
 import { Icon } from './icons';
 import { shownError } from './shown-error';
-import type { ControlNode, NodePath } from './layout';
+import { hasPadDiagonals, PAD_DIAGONALS, type ControlNode, type NodePath } from './layout';
 import type { LayoutEditor } from './layout-editor';
 
 const STYLE_NAMES: Record<NonNullable<ControlNode['variant']>, string> = {
@@ -31,6 +31,8 @@ const SLOTS: Record<'dpad' | 'command', [string, string][]> = {
     ['right', 'Right'],
   ],
 };
+
+const STICK_SLOTS = [...SLOTS.dpad, ...Object.entries(PAD_DIAGONALS)];
 
 function InputPicker(props: {
   label: string;
@@ -139,7 +141,11 @@ function ControlSheet(props: { session: ControlSession; editor: LayoutEditor }) 
                 />
               }
             >
-              <For each={SLOTS[node().kind as 'dpad' | 'command']}>
+              <For
+                each={
+                  hasPadDiagonals(node()) ? STICK_SLOTS : SLOTS[node().kind as 'dpad' | 'command']
+                }
+              >
                 {([slot, label]) => (
                   <InputPicker
                     label={label}

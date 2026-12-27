@@ -188,6 +188,33 @@
 .dpad .r {
   --turn: 90deg;
 }
+/* Eight 45-degree wedges on the same 132px ring. Keep each button's
+   center inside its wedge for touch, keyboard focus and hit testing. */
+.dpad.eight-way .a {
+  left: 41px;
+  width: 50px;
+  height: 38px;
+  transform-origin: 25px 66px;
+  clip-path: path(
+    'M 0.6 5.22 A 65.5 65.5 0 0 1 49.4 5.22 L 36.05 37.58 A 30.5 30.5 0 0 0 13.95 37.58 Z'
+  );
+}
+.dpad.eight-way .a span {
+  top: 8px;
+  transform: none;
+}
+.dpad .up_right {
+  --turn: 45deg;
+}
+.dpad .down_right {
+  --turn: 135deg;
+}
+.dpad .down_left {
+  --turn: 225deg;
+}
+.dpad .up_left {
+  --turn: 315deg;
+}
 .dpad .ok {
   position: absolute;
   left: 38px;

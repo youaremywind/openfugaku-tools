@@ -2,6 +2,7 @@ import { For, Show, Switch, Match, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { Icon } from './icons';
 import type { ControlPart, Marking } from './control-part';
+import { PAD_DIAGONALS } from './layout';
 import { CommandDialDrawing, RockerDrawing } from './control-drawings';
 import './control-faces.css';
 
@@ -10,6 +11,7 @@ interface FaceProps {
   part: ControlPart;
   size: 'panel' | 'mini';
   held?: boolean;
+  eightWay?: boolean;
   renderKey?: RenderKey;
 }
 function partLabel(part: ControlPart): string {
@@ -204,15 +206,22 @@ export function RockerFace(props: FaceProps) {
     </span>
   );
 }
+const directions = [
+  { action: 'up', glyph: '▲', class: 'a u' },
+  { action: 'down', glyph: '▼', class: 'a d' },
+  { action: 'left', glyph: '◀', class: 'a l' },
+  { action: 'right', glyph: '▶', class: 'a r' },
+];
+const center = { action: 'press', glyph: '', class: 'ok' };
+const padKeys = [...directions, center];
+const stickKeys = [
+  ...directions.map((key) => ({ ...key, glyph: '▲' })),
+  ...Object.keys(PAD_DIAGONALS).map((action) => ({ action, glyph: '▲', class: `a ${action}` })),
+  center,
+];
+
 export function PadFace(props: FaceProps) {
   const held = (action: string) => props.part.kind === 'pad' && props.part.held === action;
-  const keys = [
-    { action: 'up', glyph: '▲', class: 'a u' },
-    { action: 'down', glyph: '▼', class: 'a d' },
-    { action: 'left', glyph: '◀', class: 'a l' },
-    { action: 'right', glyph: '▶', class: 'a r' },
-    { action: 'press', glyph: '', class: 'ok' },
-  ];
   return (
     <span
       class="control-face"
@@ -221,8 +230,8 @@ export function PadFace(props: FaceProps) {
       role={props.size === 'mini' ? 'img' : undefined}
       aria-label={props.size === 'mini' ? partLabel(props.part) : undefined}
     >
-      <span class="dpad">
-        <For each={keys}>
+      <span class={['dpad', { 'eight-way': props.eightWay }]}>
+        <For each={props.eightWay ? stickKeys : padKeys}>
           {(key) => (
             <Actuator
               render={props.renderKey}

@@ -5,6 +5,8 @@ import catalog from '../../../packages/emulator-ui/src/ui/fixtures/catalog-input
 import controls from '../../../catalog/bodies/x70/controls.json';
 import xh2Controls from '../../../catalog/bodies/xh2/controls.json';
 import xh2Panel from '@fujimod/emulator-ui/panels/xh2.json';
+import xh2sControls from '../../../catalog/bodies/xh2s/controls.json';
+import xh2sPanel from '@fujimod/emulator-ui/panels/xh2s.json';
 import xs20Controls from '../../../catalog/bodies/xs20/controls.json';
 import xs20Panel from '@fujimod/emulator-ui/panels/xs20.json';
 import xt30iiControls from '../../../catalog/bodies/xt30ii/controls.json';
@@ -37,6 +39,17 @@ test('a body without a hand-arranged panel gets the default layout', () => {
 test('the X-H2 panel keeps controls the session has yet to wire', () => {
   const panel = nativePanel('xh2', [], xh2Controls as PhysicalControls);
   expect(panel.layout).toEqual(xh2Panel.layout);
+});
+
+test('the X-H2S keeps its separate focus stick and selector with a partial input catalog', () => {
+  const keys = ['focus_stick', 'menu_ok_button'].map((id) => ({
+    id,
+    label: id,
+    kind: 'button',
+    supported: true,
+  }));
+  const panel = nativePanel('xh2s', keys, xh2sControls as PhysicalControls);
+  expect(panel.layout).toEqual(xh2sPanel.layout);
 });
 
 test('the X-S20 panel keeps controls the session has yet to wire', () => {

@@ -436,6 +436,26 @@
       "icon": "right",
       "text": "Focus stick right"
     },
+    "focus_stick.up_right": {
+      "label": "Focus stick up-right",
+      "icon": "up_right",
+      "text": "Focus stick up-right"
+    },
+    "focus_stick.down_right": {
+      "label": "Focus stick down-right",
+      "icon": "down_right",
+      "text": "Focus stick down-right"
+    },
+    "focus_stick.down_left": {
+      "label": "Focus stick down-left",
+      "icon": "down_left",
+      "text": "Focus stick down-left"
+    },
+    "focus_stick.up_left": {
+      "label": "Focus stick up-left",
+      "icon": "up_left",
+      "text": "Focus stick up-left"
+    },
     "dial_lock_release": {
       "label": "Dial lock",
       "text": "Dial lock"
@@ -642,6 +662,118 @@
           [
             19,
             12
+          ]
+        ]
+      ]
+    },
+    "up_right": {
+      "lines": [
+        [
+          [
+            7,
+            17
+          ],
+          [
+            17,
+            7
+          ]
+        ],
+        [
+          [
+            7,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            17,
+            17
+          ]
+        ]
+      ]
+    },
+    "down_right": {
+      "lines": [
+        [
+          [
+            7,
+            7
+          ],
+          [
+            17,
+            17
+          ]
+        ],
+        [
+          [
+            7,
+            17
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            17,
+            7
+          ]
+        ]
+      ]
+    },
+    "down_left": {
+      "lines": [
+        [
+          [
+            17,
+            7
+          ],
+          [
+            7,
+            17
+          ]
+        ],
+        [
+          [
+            17,
+            17
+          ],
+          [
+            7,
+            17
+          ],
+          [
+            7,
+            7
+          ]
+        ]
+      ]
+    },
+    "up_left": {
+      "lines": [
+        [
+          [
+            17,
+            17
+          ],
+          [
+            7,
+            7
+          ]
+        ],
+        [
+          [
+            17,
+            7
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            17
           ]
         ]
       ]

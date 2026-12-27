@@ -1,23 +1,37 @@
 import { test } from 'vite-plus/test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+import { unknownDevicePanelInputIds } from '@fujimod/emulator-ui/ui/layout';
+import { panel as xh2s } from '../devices/xh2s';
+import { panel as x70 } from '../devices/x70';
+import { controls, icons } from '../../../catalog/input-presentation.json';
+
+const namedControls = Object.entries(controls)
+  .filter(([, entry]) => entry.label.trim())
+  .map(([id]) => ({ id }));
+
 test('X70 panel presentation uses semantic body-control IDs', () => {
-  const panel = read('../../../packages/emulator-ui/src/panels/x70.json');
-  const { controls, icons } = read('../../../catalog/input-presentation.json');
-  const ids = new Set<string>();
-  const visit = (nodes: import('@fujimod/emulator-ui/ui/layout').ControlNode[]) => {
-    for (const node of nodes) {
-      if (node.id) ids.add(node.id);
-      for (const id of Object.values(node.bindings ?? {})) ids.add(id);
-      visit(node.children ?? []);
-    }
-  };
-  visit(panel.layout);
-  for (const id of ids) assert.ok(controls[id]?.label.trim(), `Missing presentation for ${id}`);
+  assert.deepEqual(unknownDevicePanelInputIds(x70, namedControls), []);
   assert.equal(controls.control_ring_options_button.label, 'Side Fn');
-  for (const direction of ['up', 'down', 'left', 'right']) {
+  for (const direction of ['up', 'down', 'left', 'right'] as const) {
     assert.equal(controls[`selector.${direction}`].icon, direction);
+    assert.ok(icons[direction].lines.length);
+  }
+});
+
+test('the X-H2S web panel has input badges for all controls and all eight stick directions', () => {
+  assert.equal(xh2s.body, 'xh2s');
+  assert.deepEqual(unknownDevicePanelInputIds(xh2s, namedControls), []);
+  for (const direction of [
+    'up',
+    'up_right',
+    'right',
+    'down_right',
+    'down',
+    'down_left',
+    'left',
+    'up_left',
+  ] as const) {
+    assert.equal(controls[`focus_stick.${direction}`].icon, direction);
     assert.ok(icons[direction].lines.length);
   }
 });
