@@ -2,7 +2,7 @@ import { For, Show, createSignal, onCleanup, onSettled } from 'solid-js';
 import type { PhysicalControls } from 'fujimod';
 import { EmulatorWorkspace } from '@fujimod/emulator-ui/EmulatorWorkspace';
 import { startSession } from '@fujimod/emulator-ui/session/controller';
-import { sessionState } from '@fujimod/emulator-ui/session/state';
+import { canShowPoseGuide, sessionState } from '@fujimod/emulator-ui/session/state';
 import { LoadingAssets } from '@fujimod/emulator-ui/LoadingAssets';
 import type { EngineConfig } from '@fujimod/emulator-ui/engine/api';
 import { faultFrom } from '@fujimod/emulator-ui/engine/fault';
@@ -326,6 +326,7 @@ export default function App() {
         toolbar={
           <ViewportControls
             active={state().toolbarVisible}
+            viewer={canShowPoseGuide(state()) ? runtime()?.viewer : undefined}
             title={model()}
             speed={state().speed}
             realTime={realTime()}
