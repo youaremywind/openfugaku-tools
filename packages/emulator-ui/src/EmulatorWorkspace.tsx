@@ -30,6 +30,7 @@ export function EmulatorWorkspace(props: {
   onLayoutChange?: (panel: DevicePanel) => void | Promise<void>;
 }) {
   const [dragging, setDragging] = createSignal(false);
+  const [lcd, setLcd] = createSignal<HTMLCanvasElement>();
   const editor = new LayoutEditor(props);
   return (
     <section
@@ -56,7 +57,10 @@ export function EmulatorWorkspace(props: {
         }}
       >
         <canvas
-          ref={(element) => props.lcd(element)}
+          ref={(element) => {
+            setLcd(element);
+            props.lcd(element);
+          }}
           id="lcd-source"
           class="flat"
           aria-label="Camera LCD"
@@ -98,6 +102,7 @@ export function EmulatorWorkspace(props: {
           <Controls session={props.runtime?.panel} editor={editor} />
         </div>
         <CardBrowser
+          lcd={lcd()}
           engine={props.runtime?.cardEngine()}
           canDownload={props.canDownloadCardFile}
           present={(value) => props.runtime?.insertCard(value) ?? Promise.resolve()}

@@ -1,0 +1,103 @@
+.film-panel {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.film-panel summary {
+  cursor: pointer;
+  padding: 15px 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+.instant-film {
+  display: grid;
+  gap: 12px;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  color: #eee;
+}
+.film-stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 185px;
+  padding: 16px;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at top, #323437, #1b1c1f);
+}
+.film-stage canvas {
+  max-width: 100%;
+  max-height: 240px;
+  box-shadow: 0 5px 13px #0005;
+}
+.film-stage small {
+  color: #bbbcc2;
+  overflow-wrap: anywhere;
+}
+.film-controls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.film-controls .cap {
+  margin: 8px 0 0;
+  text-transform: uppercase;
+  color: #a8abb2;
+}
+.film-controls button:enabled {
+  cursor: pointer;
+}
+.film-controls button:disabled {
+  opacity: 0.5;
+}
+.film-controls .pill {
+  justify-content: center;
+  min-height: 35px;
+}
+.film-actions,
+.film-swatches {
+  display: flex;
+  gap: 10px;
+}
+.film-actions button,
+.film-swatches button {
+  flex: 1;
+}
+.film-swatches button {
+  height: 32px;
+  border-radius: 5px;
+  border: 1px solid #ffffff21;
+  color: #923f29;
+  font-size: 20px;
+}
+.film-swatches button[aria-pressed='true'] {
+  outline: 2px solid #ffb571;
+  outline-offset: 2px;
+}
+.film-controls :is(input[type='date'], select) {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #3a3c42;
+  border-radius: 8px;
+  color: inherit;
+  background: #101215;
+  font: inherit;
+}
+.film-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+.film-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: #ffb571;
+}
+.film-error {
+  color: #ffa987;
+}
